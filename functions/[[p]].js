@@ -25,14 +25,18 @@ export async function onRequest(context) {
 
     const url = new URL(request.url);
     const target_url_full_url = `${target_url_string.slice(0,target_url_string.length - 1)}${url.pathname}${url.search}`;
-    const response = await fetch(target_url_full_url, {
-      method: request.method,
-      headers,
-      body: request.body,
-      keepalive: false,
-    });
-
-    return response;
+    try {
+        const response = await fetch(target_url_full_url, {
+            method: request.method,
+            headers,
+            body: request.body,
+            keepalive: false,
+            redirect: "manual"
+        });
+        return response;
+    } catch (error) {
+        return new Response(`PROXY Target Error: ${error}`, { status: 500 });
+    } 
 }
 
 function get_target_url_string(target_url) { 
