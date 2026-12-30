@@ -31,7 +31,14 @@ export async function onRequest(context) {
     headers['host'] = target_url.host;
     headers['origin'] = target_url.origin;
 
-    // console.log(headers)
+    const referer = headers['referer'] || "";
+    if (referer) {
+        if (env.SEARCH_URL && referer.includes(env.SEARCH_URL)) {
+            headers['referer'] = referer.replaceAll(env.SEARCH_URL, env.PROXY_URL);
+        } else {
+            headers['referer'] = env.PROXY_URL;
+        }
+    }
 
     const url = new URL(request.url);
     const target_url_full_url = `${target_url_string.slice(0,target_url_string.length - 1)}${url.pathname}${url.search}`;
