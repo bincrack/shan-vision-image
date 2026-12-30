@@ -11,6 +11,16 @@ export async function onRequest(context) {
         return new Response('Please set the PROXY_URL environment variable.', { status: 500 });
     }
     
+    const replace_url = [];
+    if (env.SEARCH_URL) {
+        replace_url.push(env.PROXY_URL.trim());
+        if (env.REPLACE_URL) {
+            for (let u of env.REPLACE_URL.trim().split("\n")) {
+                replace_url.push(u);
+            }
+        }
+    }
+
     const target_url = new URL(env.PROXY_URL);
     const target_url_string = get_target_url_string(target_url);
     const headers = {};
@@ -33,6 +43,23 @@ export async function onRequest(context) {
             keepalive: false,
             redirect: "manual"
         });
+        const contentType = response.headers.get("content-type") || "";
+        if (replace_url.length > 0 && contentType.toLowerCase().includes("text/html")) {
+            const originalHtml = await response.text();
+            let replacedHtml = originalHtml;
+            for (const rule of replace_url) {
+                replacedHtml = replacedHtml.replaceAll(rule, env.SEARCH_URL);
+            }
+            const newHeaders = new Headers(response.headers);
+            newHeaders.delete("content-length");
+            newHeaders.delete("content-encoding");
+            return new Response(replacedHtml, {
+                status: response.status,
+                statusText: response.statusText,
+                headers: newHeaders,
+            });
+        }
+
         return response;
     } catch (error) {
         return new Response(`PROXY Target Error: ${error}`, { status: 500 });
